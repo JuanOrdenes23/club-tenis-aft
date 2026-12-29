@@ -427,6 +427,16 @@ var MATCHES=[
   {id:210,w:"Francisco Lobos",l:"Rigoberto Herrera",date:"2026-12-19",score:"6-0 6-1",wS:2,lS:0},
   {id:211,w:"Cristian Vega",l:"Jonathan Villalobos",date:"2026-12-20",score:"6-4 6-1",wS:2,lS:0},
   {id:212,w:"Luis Valdez",l:"Alex Villalobos",date:"2026-12-20",score:"6-3 7-5",wS:2,lS:0},
+  {id:213,w:"Cristian Vega",l:"Isidro de la Contanza",date:"2026-12-25",score:"6-2 6-2",wS:2,lS:0},
+  {id:214,w:"Carlos Neira",l:"Iván Torres",date:"2026-12-25",score:"6-4 6-3",wS:2,lS:0},
+  {id:215,w:"Iván Torres",l:"Alex Villalobos",date:"2026-12-26",score:"6-3 7-5",wS:2,lS:0},
+  {id:216,w:"Patricio Mahla",l:"Álvaro Barros",date:"2026-12-26",score:"6-2 6-1",wS:2,lS:0},
+  {id:217,w:"Cristian Vega",l:"Francisco Lobos",date:"2026-12-26",score:"6-4 6-3",wS:2,lS:0},
+  {id:218,w:"Daniel Castro",l:"Eduardo Hidalgo",date:"2026-12-26",score:"6-3 6-1",wS:2,lS:0},
+  {id:219,w:"Jesús Donoso",l:"Rigoberto Herrera",date:"2026-12-26",score:"6-1 6-4",wS:2,lS:0},
+  {id:220,w:"Patricio Mahla",l:"Francisco Lobos",date:"2026-12-27",score:"6-1 6-0",wS:2,lS:0},
+  {id:221,w:"Carlos Villablanca",l:"Alex Villalobos",date:"2026-12-27",score:"6-0 6-2",wS:2,lS:0},
+  {id:222,w:"Alex Villalobos",l:"Carlos Neira",date:"2026-12-20",score:"6-4 4-6 12-10",wS:2,lS:1,sinFecha:true},
 ];
 
 
@@ -472,10 +482,13 @@ function board(m){
   var row=function(n,k){return '<div class="sb-row '+(k===0?'win':'')+'"><div class="sb-n" onclick="goToStats(\''+n+'\')"><i></i><span>'+n+'</span>'+(ret&&k===1?'<em>Retiro</em>':'')+'</div>'+sets.map(function(t){return '<div class="sb-s '+(t[k]>t[1-k]?'w':'')+'">'+t[k]+'</div>';}).join('')+'</div>';};
   return '<div class="sb">'+row(m.w,0)+row(m.l,1)+'</div>';
 }
+/* sinFecha:true = resultado real con día por confirmar; date solo lo ubica en orden */
+function diaPartido(m){return m.sinFecha?'Fecha por confirmar':cap(fechaDia(m.date));}
 function byDay(list){
   var h='',last='';
   list.forEach(function(m){
-    if(m.date!==last){h+='<div class="day">'+cap(fechaDia(m.date))+'</div>';last=m.date;}
+    var d=diaPartido(m);
+    if(d!==last){h+='<div class="day">'+d+'</div>';last=d;}
     h+=board(m);
   });
   return h;
@@ -527,7 +540,7 @@ function formCard(name,ranking){
   h+=row(last.length>1?'Últimos '+last.length+' partidos':'Último partido',last.length>1?'Más reciente primero':'','<div class="fm">'+last.map(function(m){var w=m.w===name;return '<span class="'+(w?'g':'p')+'" aria-label="'+(w?'Ganado':'Perdido')+'">'+(w?'G':'P')+'</span>';}).join('')+'</div>');
   h+=row('Contra el top 10 actual','Ganados y perdidos',rec(pm.filter(function(m){return pos[rival(m)]<=10;}),'Sin partidos'));
   h+=row('Partidos a tres sets','Ganados y perdidos',rec(pm.filter(function(m){return m.wS+m.lS===3;}),'Sin partidos'));
-  h+=best?row('Mejor victoria',link(best.l)+' · '+best.score+' · '+fechaDia(best.date),'<div class="x">'+pos[best.l]+'°</div>'):row('Mejor victoria','','<div class="k">Aún sin victorias</div>');
+  h+=best?row('Mejor victoria',link(best.l)+' · '+best.score+' · '+(best.sinFecha?'fecha por confirmar':fechaDia(best.date)),'<div class="x">'+pos[best.l]+'°</div>'):row('Mejor victoria','','<div class="k">Aún sin victorias</div>');
   return h+'</div>';
 }
 
@@ -558,7 +571,7 @@ function renderDashboard(){
   /* Última fecha */
   var round=sortRecent(lastRound()),days=[];
   round.forEach(function(m){if(days.indexOf(m.date)<0)days.push(m.date);});
-  var html='<div class="page"><div class="section-title">Última fecha</div><div class="section-sub" style="margin-bottom:12px">'+cap(days.slice().reverse().map(fechaDia).join(' y '))+' · '+round.length+(round.length===1?' partido':' partidos')+'</div>';
+  var html='<div class="page"><div class="section-title">Última fecha</div><div class="section-sub" style="margin-bottom:12px">'+cap(days.slice().reverse().map(fechaDia).join(', ').replace(/, ([^,]*)$/,' y $1'))+' · '+round.length+(round.length===1?' partido':' partidos')+'</div>';
   var news=[];
   if(mv[ranking[0].name]>0)news.push('<div>'+icon('crown')+'<span><b>'+link(ranking[0].name)+'</b> es el nuevo líder</span></div>');
   var top=0;ranking.forEach(function(p){if(mv[p.name]>top)top=mv[p.name];});
@@ -567,7 +580,7 @@ function renderDashboard(){
   var nue=ranking.filter(function(p){return mv[p.name]===null;});
   if(nue.length)news.push('<div>'+icon('star')+'<span><b>'+nue.map(function(p){return link(p.name);}).join('</b>, <b>')+'</b> '+(nue.length>1?'debutan':'debuta')+' en la liga</span></div>');
   if(news.length)html+='<div class="news">'+news.join('')+'</div>';
-  html+=byDay(round.slice(0,8));
+  html+=byDay(round.slice(0,12));
   html+='<button class="more" onclick="go(\'history\')" style="margin-bottom:18px">Ver todos los partidos</button>';
 
   /* Próximos partidos */
